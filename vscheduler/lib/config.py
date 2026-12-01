@@ -77,3 +77,16 @@ class Credentials:
     
     # the port rdp/vnc connects
     rdp_port = 3389
+
+    # Blender Flamenco render farm Manager API. When enabled, a Windows booking node's Flamenco
+    # worker is set asleep at user login (no render jobs admitted) and woken again at logout.
+    flamenco = True
+    flamenco_api = {
+        'dev': '',
+        'prod': '',
+    }
+    flamenco_environment = 'dev'        # key of flamenco_api to use
+    # False: stop the running render task at login (Flamenco requeues it on another worker);
+    # True: let the current task finish first, which may take a long time.
+    flamenco_lazy_sleep = False
+    flamenco_timeout = 5                # seconds per API request

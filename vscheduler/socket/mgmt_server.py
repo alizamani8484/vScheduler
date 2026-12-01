@@ -144,10 +144,11 @@ def set_render_farm(node, awake):
     """Wake or sleep the node's Flamenco worker; failures are logged and never block login/logout."""
     if not getattr(MyCredentials, "flamenco", False):
         return
+    logger = logger_win if MyCredentials.windows_node_name in node else logger_unix
     try:
-        logger_win.info (flamenco.wake_node(node) if awake else flamenco.sleep_node(node))
+        logger.info (flamenco.wake_node(node) if awake else flamenco.sleep_node(node))
     except Exception as error:
-        logger_win.error (f"Flamenco: could not {'wake' if awake else 'sleep'} the worker for < {node} >: {error}")
+        logger.error (f"Flamenco: could not {'wake' if awake else 'sleep'} the worker for < {node} >: {error}")
 
 
 def handle_client(conn, addr):

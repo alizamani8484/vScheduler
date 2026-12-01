@@ -16,6 +16,7 @@ from vscheduler.modules.cluster.atd_canceller import cancel_atd
 from vscheduler.socket.mgmt_client import client_statistics as data_agent
 from vscheduler.modules.guaca.atd import at_daemon
 from vscheduler.modules.guaca.atd import atd_cancelation
+from vscheduler.modules.cluster import flamenco
 
 my_connection = MyDatabase.connect_report_db()
 
@@ -139,6 +140,17 @@ def manage_pool(msg, node, user, walltime, os):
         fill_up(node, hosts)
 
 
+def set_render_farm(node, awake):
+    """Wake or sleep the node's Flamenco worker; failures are logged and never block login/logout."""
+    if not getattr(MyCredentials, "flamenco", False):
+        return
+    logger = logger_win if MyCredentials.windows_node_name in node else logger_unix
+    try:
+        logger.info (flamenco.wake_node(node) if awake else flamenco.sleep_node(node))
+    except Exception as error:
+        logger.error (f"Flamenco: could not {'wake' if awake else 'sleep'} the worker for < {node} >: {error}")
+
+
 def handle_client(conn, addr):
     logger_win.info (f"[NEW VIS NODE CONNECTION TO MGMT] {addr}")
     logger_unix.info (f"[NEW VIS NODE CONNECTION TO MGMT] {addr}")
@@ -186,8 +198,10 @@ def handle_client(conn, addr):
                     if "logout" in msg.split(","):
                         logger_win.info (f"LOGOUT attempt for {user}")
                         record_logout(user, node, MyCredentials.report_windows_table, "booking")
+                        set_render_farm(node, awake=True)
                     else:
                         record_login(user, node, MyCredentials.report_windows_table, "booking")
+                        set_render_farm(node, awake=False)
                         subprocess.run(['vmanage', '-n', node, '-u', user, '-v'])
                         
             
